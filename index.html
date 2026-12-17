@@ -336,12 +336,15 @@ function tilt(x,y){ // x,y entre -1 et 1
   card.style.transform=`rotateY(${x*10}deg) rotateX(${-y*10}deg)`;
   card.style.setProperty('--sx',(50+x*50)+'%');card.style.setProperty('--sy',(50+y*50)+'%');
 }
+if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const t0=performance.now();let touching=false;addEventListener('touchstart',()=>touching=true,{passive:true});
+  setTimeout(()=>{(function idle(now){const t=(now-t0)/1000;if(!touching&&scrollY<400)tilt(Math.sin(t*0.35)*0.35,Math.cos(t*0.27)*0.25);setTimeout(()=>requestAnimationFrame(idle),33)})(performance.now())},2600);
+}
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse')tilt(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1)});
 function gyro(e){if(e.gamma==null)return;tilt(Math.max(-1,Math.min(1,e.gamma/30)),Math.max(-1,Math.min(1,(e.beta-45)/30)))}
 if(window.DeviceOrientationEvent){
-  if(typeof DeviceOrientationEvent.requestPermission==='function'){ // iPhone : autorisation au 1er toucher
-    addEventListener('touchend',function ask(){DeviceOrientationEvent.requestPermission().then(p=>{if(p==='granted')addEventListener('deviceorientation',gyro)}).catch(()=>{});removeEventListener('touchend',ask)},{once:true});
-  } else addEventListener('deviceorientation',gyro);
+  // iPhone : aucune demande d'autorisation (on n'utilise le gyroscope que s'il est disponible sans autorisation)
+  if(typeof DeviceOrientationEvent.requestPermission!=='function')addEventListener('deviceorientation',gyro);
 }
 
 /* ---------- QR & partage ---------- */
